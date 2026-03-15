@@ -125,8 +125,9 @@ class ClassroomController extends Controller
         $classroom = Classroom::findOrFail($id);
         $students = $classroom->students()->get();
         $calcService = new \App\Services\GradeCalculationService();
+        $outcomeService = new \App\Services\OutcomeCalculationService();
 
-        $gradebook = $students->map(function ($student) use ($classroom, $calcService) {
+        $gradebook = $students->map(function ($student) use ($classroom, $calcService, $outcomeService) {
             $grade = $calcService->calculateWeightedAverage($classroom, $student);
 
             $scores = [];
@@ -134,6 +135,11 @@ class ClassroomController extends Controller
                 $attempt = $student->attempts()->where('assessment_id', $assessment->id)->where('status', 'submitted')->first();
                 $scores[$assessment->title] = $attempt ? (double) $attempt->score : 0.0;
             }
+
+            $outcomes = $outcomeService->calculateOutcomeScores($classroom, $student);
+            // Ensure outcomes is always encoded as an object ({}), not an empty array ([]),
+            // so the Flutter client can safely decode it as Map<String, dynamic>.
+            $outcomesJson = (object) $outcomes;
 
             return [
                 'id' => $student->id,
@@ -143,6 +149,7 @@ class ClassroomController extends Controller
                 'section' => $student->section ?? 'N/A',
                 'scores' => $scores,
                 'calculated_grade' => round((double) $grade, 1),
+                'outcomes' => $outcomesJson,
             ];
         });
 

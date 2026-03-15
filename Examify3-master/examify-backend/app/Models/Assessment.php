@@ -45,4 +45,11 @@ class Assessment extends Model
     {
         return $this->hasMany(ExamConsent::class);
     }
+
+    public function learningOutcomes()
+    {
+        return $this->belongsToMany(LearningOutcome::class, 'assessment_outcome')
+            ->withPivot('weight_within_assessment')
+            ->withTimestamps();
+    }
 }

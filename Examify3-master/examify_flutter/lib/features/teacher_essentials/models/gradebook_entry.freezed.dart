@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 mixin _$GradebookEntry {
 
  int get id;@JsonKey(name: 'student_id') String? get studentId; String get name; String? get email; String? get section; Map<String, double?> get scores;// assessment title -> score
-@JsonKey(name: 'calculated_grade') double get calculatedGrade;
+@JsonKey(name: 'calculated_grade') double get calculatedGrade;@JsonKey(name: 'outcomes') Map<String, double?>? get outcomes;
 /// Create a copy of GradebookEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -38,7 +38,7 @@ int get hashCode => Object.hash(runtimeType,id,studentId,name,email,section,cons
 
 @override
 String toString() {
-  return 'GradebookEntry(id: $id, studentId: $studentId, name: $name, email: $email, section: $section, scores: $scores, calculatedGrade: $calculatedGrade)';
+  return 'GradebookEntry(id: $id, studentId: $studentId, name: $name, email: $email, section: $section, scores: $scores, calculatedGrade: $calculatedGrade, outcomes: $outcomes)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $GradebookEntryCopyWith<$Res>  {
   factory $GradebookEntryCopyWith(GradebookEntry value, $Res Function(GradebookEntry) _then) = _$GradebookEntryCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(name: 'student_id') String? studentId, String name, String? email, String? section, Map<String, double?> scores,@JsonKey(name: 'calculated_grade') double calculatedGrade
+ int id,@JsonKey(name: 'student_id') String? studentId, String name, String? email, String? section, Map<String, double?> scores,@JsonKey(name: 'calculated_grade') double calculatedGrade,@JsonKey(name: 'outcomes') Map<String, double?>? outcomes
 });
 
 
@@ -66,7 +66,7 @@ class _$GradebookEntryCopyWithImpl<$Res>
 
 /// Create a copy of GradebookEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? studentId = freezed,Object? name = null,Object? email = freezed,Object? section = freezed,Object? scores = null,Object? calculatedGrade = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? studentId = freezed,Object? name = null,Object? email = freezed,Object? section = freezed,Object? scores = null,Object? calculatedGrade = null,Object? outcomes = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,studentId: freezed == studentId ? _self.studentId : studentId // ignore: cast_nullable_to_non_nullable
@@ -75,7 +75,8 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,section: freezed == section ? _self.section : section // ignore: cast_nullable_to_non_nullable
 as String?,scores: null == scores ? _self.scores : scores // ignore: cast_nullable_to_non_nullable
 as Map<String, double?>,calculatedGrade: null == calculatedGrade ? _self.calculatedGrade : calculatedGrade // ignore: cast_nullable_to_non_nullable
-as double,
+as double,outcomes: freezed == outcomes ? _self.outcomes : outcomes // ignore: cast_nullable_to_non_nullable
+as Map<String, double?>?,
   ));
 }
 
@@ -216,7 +217,7 @@ return $default(_that.id,_that.studentId,_that.name,_that.email,_that.section,_t
 @JsonSerializable()
 
 class _GradebookEntry implements GradebookEntry {
-  const _GradebookEntry({required this.id, @JsonKey(name: 'student_id') this.studentId, required this.name, this.email, this.section, required final  Map<String, double?> scores, @JsonKey(name: 'calculated_grade') required this.calculatedGrade}): _scores = scores;
+  const _GradebookEntry({required this.id, @JsonKey(name: 'student_id') this.studentId, required this.name, this.email, this.section, required final  Map<String, double?> scores, @JsonKey(name: 'calculated_grade') required this.calculatedGrade, @JsonKey(name: 'outcomes') this.outcomes,}): _scores = scores;
   factory _GradebookEntry.fromJson(Map<String, dynamic> json) => _$GradebookEntryFromJson(json);
 
 @override final  int id;
@@ -232,7 +233,7 @@ class _GradebookEntry implements GradebookEntry {
 }
 
 // assessment title -> score
-@override@JsonKey(name: 'calculated_grade') final  double calculatedGrade;
+@override@JsonKey(name: 'calculated_grade') final  double calculatedGrade;@override@JsonKey(name: 'outcomes') final  Map<String, double?>? outcomes;
 
 /// Create a copy of GradebookEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -252,7 +253,7 @@ bool operator ==(Object other) {
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,studentId,name,email,section,const DeepCollectionEquality().hash(_scores),calculatedGrade);
+int get hashCode => Object.hash(runtimeType,id,studentId,name,email,section,const DeepCollectionEquality().hash(_scores),calculatedGrade,outcomes);
 
 @override
 String toString() {
@@ -267,7 +268,7 @@ abstract mixin class _$GradebookEntryCopyWith<$Res> implements $GradebookEntryCo
   factory _$GradebookEntryCopyWith(_GradebookEntry value, $Res Function(_GradebookEntry) _then) = __$GradebookEntryCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(name: 'student_id') String? studentId, String name, String? email, String? section, Map<String, double?> scores,@JsonKey(name: 'calculated_grade') double calculatedGrade
+ int id,@JsonKey(name: 'student_id') String? studentId, String name, String? email, String? section, Map<String, double?> scores,@JsonKey(name: 'calculated_grade') double calculatedGrade,@JsonKey(name: 'outcomes') Map<String, double?>? outcomes
 });
 
 
@@ -284,7 +285,7 @@ class __$GradebookEntryCopyWithImpl<$Res>
 
 /// Create a copy of GradebookEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? studentId = freezed,Object? name = null,Object? email = freezed,Object? section = freezed,Object? scores = null,Object? calculatedGrade = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? studentId = freezed,Object? name = null,Object? email = freezed,Object? section = freezed,Object? scores = null,Object? calculatedGrade = null,Object? outcomes = freezed,}) {
   return _then(_GradebookEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,studentId: freezed == studentId ? _self.studentId : studentId // ignore: cast_nullable_to_non_nullable
@@ -293,7 +294,8 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,section: freezed == section ? _self.section : section // ignore: cast_nullable_to_non_nullable
 as String?,scores: null == scores ? _self._scores : scores // ignore: cast_nullable_to_non_nullable
 as Map<String, double?>,calculatedGrade: null == calculatedGrade ? _self.calculatedGrade : calculatedGrade // ignore: cast_nullable_to_non_nullable
-as double,
+as double,outcomes: freezed == outcomes ? _self.outcomes : outcomes // ignore: cast_nullable_to_non_nullable
+as Map<String, double?>?,
   ));
 }
 

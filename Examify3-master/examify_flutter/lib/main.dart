@@ -22,6 +22,7 @@ import 'features/assessment/consent/consent_modal.dart';
 import 'features/assessment/take/take_assessment_screen.dart';
 import 'features/assessment/results/student_result_screen.dart';
 import 'features/assessment/results/proctoring_report_screen.dart';
+import 'features/analytics/exam_analytics_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/classroom/meeting_screen.dart';
 
@@ -46,9 +47,7 @@ void main() async {
 
   runApp(
     ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const ExamifyApp(),
     ),
   );
@@ -74,10 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
@@ -146,6 +142,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ProctoringReportScreen(assessmentId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/assessment/:id/analytics',
+        builder: (context, state) =>
+            ExamAnalyticsScreen(examId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/profile',
         builder: (context, state) => const ProfileScreen(),
       ),
@@ -165,9 +166,7 @@ class ExamifyApp extends ConsumerWidget {
 
       /// Apply custom font to match the UI screenshot
       theme: AppTheme.darkTheme.copyWith(
-        textTheme: GoogleFonts.poppinsTextTheme(
-          AppTheme.darkTheme.textTheme,
-        ),
+        textTheme: GoogleFonts.poppinsTextTheme(AppTheme.darkTheme.textTheme),
       ),
 
       routerConfig: router,

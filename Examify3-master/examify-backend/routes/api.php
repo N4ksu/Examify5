@@ -65,4 +65,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/classrooms/{id}/gradebook', [ClassroomController::class, 'gradebook'])->middleware('teacher');
     Route::get('/analytics/exam/{id}', [AnalyticsController::class, 'getExamAnalytics'])->middleware('teacher');
     Route::get('/assessment-templates', [AssessmentTemplateController::class, 'index'])->middleware('teacher');
+    Route::post('/assessment-templates/upload-mcq', [AssessmentTemplateController::class, 'parseUpload'])->middleware('teacher');
 });

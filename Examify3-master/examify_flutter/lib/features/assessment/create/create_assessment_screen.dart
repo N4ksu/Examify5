@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:dio/dio.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../teacher_essentials/data/teacher_essentials_service.dart';
@@ -24,22 +28,93 @@ class _CreateAssessmentScreenState
   String _type = 'exam';
   AssessmentTemplate? _selectedTemplate;
   bool _isSaving = false;
+  List<TemplateQuestion> _editableQuestions = [];
 
-  void _applyTemplate(AssessmentTemplate template) {
+  void _applyTemplate(
+    AssessmentTemplate template, {
+    bool isFromDropdown = false,
+  }) {
     setState(() {
-      _selectedTemplate = template;
+      if (isFromDropdown) {
+        _selectedTemplate = template;
+      } else {
+        _selectedTemplate = null;
+      }
       _titleController.text = template.title;
       _descriptionController.text = template.description;
       _type = template.type;
       _timeLimitController.text = template.timeLimitMinutes.toString();
+      _editableQuestions = List<TemplateQuestion>.from(template.questions);
     });
   }
 
-  Future<void> _save() async {
-    if (_titleController.text.isEmpty) {
+  Future<void> _uploadMcqFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['txt', 'pdf', 'doc', 'docx'],
+    );
+
+    if (result == null || result.files.single.path == null) return;
+
+    final file = File(result.files.single.path!);
+
+    try {
+      final dio = ref.read(apiClientProvider);
+      final formData = FormData.fromMap({
+        'file': await MultipartFile.fromFile(file.path),
+        'type': _type,
+        'time_limit_minutes': int.tryParse(_timeLimitController.text) ?? 60,
+      });
+
+      final response = await dio.post(
+        '/assessment-templates/upload-mcq',
+        data: formData,
+      );
+
+      final template = AssessmentTemplate.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+      _applyTemplate(template);
+    } on DioException catch (e) {
+      if (!mounted) return;
+      String msg = 'Failed to parse MCQ file';
+      if (e.response != null && e.response?.data is Map) {
+        final data = e.response?.data as Map;
+        if (data.containsKey('message')) {
+          msg = data['message'].toString();
+        }
+      }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter a title')));
+      ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to parse MCQ file: $e')));
+    }
+  }
+
+  Future<void> _save() async {
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a title'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (_editableQuestions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please add at least one question (or upload a valid MCQ file)',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
@@ -47,20 +122,18 @@ class _CreateAssessmentScreenState
 
     try {
       final dio = ref.read(apiClientProvider);
-      final questions =
-          _selectedTemplate?.questions
-              .map(
-                (q) => {
-                  'body': q.body,
-                  'type': q.type,
-                  'points': q.points,
-                  'options': q.options
-                      .map((o) => {'body': o.body, 'is_correct': o.isCorrect})
-                      .toList(),
-                },
-              )
-              .toList() ??
-          [];
+      final questions = _editableQuestions
+          .map(
+            (q) => {
+              'body': q.body,
+              'type': q.type,
+              'points': q.points,
+              'options': q.options
+                  .map((o) => {'body': o.body, 'is_correct': o.isCorrect})
+                  .toList(),
+            },
+          )
+          .toList();
 
       await dio.post(
         '/classrooms/${widget.classroomId}/assessments',
@@ -81,14 +154,33 @@ class _CreateAssessmentScreenState
           const SnackBar(content: Text('Assessment created successfully')),
         );
       }
-    } catch (e) {
+    } on DioException catch (e) {
       if (mounted) {
+        String msg = 'Failed to create assessment';
+        if (e.response != null && e.response?.data is Map) {
+          final data = e.response?.data as Map;
+          if (data.containsKey('errors')) {
+            final errors = data['errors'] as Map;
+            msg = errors.values.first.first.toString();
+          } else if (data.containsKey('message')) {
+            msg = data['message'].toString();
+          }
+        }
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to create assessment: $e')),
+          SnackBar(content: Text(msg), backgroundColor: Colors.red),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to create assessment: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -108,34 +200,49 @@ class _CreateAssessmentScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Load from Template',
+                    'Start from',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<AssessmentTemplate>(
-                    value: _selectedTemplate,
-                    hint: const Text('Select a template to pre-fill'),
-                    isExpanded: true,
-                    items: templates
-                        .map(
-                          (t) =>
-                              DropdownMenuItem(value: t, child: Text(t.title)),
-                        )
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) _applyTemplate(val);
-                    },
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<AssessmentTemplate>(
+                          value: _selectedTemplate,
+                          hint: const Text('Built-in template'),
+                          isExpanded: true,
+                          items: templates
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(t.title),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null)
+                              _applyTemplate(val, isFromDropdown: true);
+                          },
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                            ),
+                          ),
+                        ),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: _uploadMcqFile,
+                        icon: const Icon(Icons.upload_file),
+                        label: const Text('Upload MCQ file'),
                       ),
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   const Divider(),
@@ -175,10 +282,10 @@ class _CreateAssessmentScreenState
               label: 'Time Limit (Minutes)',
               keyboardType: TextInputType.number,
             ),
-            if (_selectedTemplate != null) ...[
+            if (_editableQuestions.isNotEmpty) ...[
               const SizedBox(height: 24),
               Text(
-                'Template Questions (${_selectedTemplate!.questions.length})',
+                'Questions (${_editableQuestions.length})',
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
@@ -196,16 +303,85 @@ class _CreateAssessmentScreenState
                   ),
                 ),
                 child: Column(
-                  children: _selectedTemplate!.questions
-                      .map(
-                        (q) => ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.help_outline, size: 16),
-                          title: Text(q.body),
-                          subtitle: Text('${q.options.length} options'),
-                        ),
-                      )
-                      .toList(),
+                  children: List.generate(_editableQuestions.length, (index) {
+                    final q = _editableQuestions[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextFormField(
+                            initialValue: q.body,
+                            decoration: InputDecoration(
+                              labelText: 'Question ${index + 1}',
+                            ),
+                            onChanged: (val) {
+                              setState(() {
+                                _editableQuestions[index] = q.copyWith(
+                                  body: val,
+                                );
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                          Column(
+                            children: List.generate(q.options.length, (i) {
+                              final opt = q.options[i];
+                              return Row(
+                                children: [
+                                  Radio<int>(
+                                    value: i,
+                                    groupValue: q.options.indexWhere(
+                                      (o) => o.isCorrect,
+                                    ),
+                                    onChanged: (val) {
+                                      if (val == null) return;
+                                      setState(() {
+                                        final updatedOptions = q.options
+                                            .asMap()
+                                            .entries
+                                            .map((e) {
+                                              return e.key == val
+                                                  ? e.value.copyWith(
+                                                      isCorrect: true,
+                                                    )
+                                                  : e.value.copyWith(
+                                                      isCorrect: false,
+                                                    );
+                                            })
+                                            .toList();
+                                        _editableQuestions[index] = q.copyWith(
+                                          options: updatedOptions,
+                                        );
+                                      });
+                                    },
+                                  ),
+                                  Expanded(
+                                    child: TextFormField(
+                                      initialValue: opt.body,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Option',
+                                      ),
+                                      onChanged: (val) {
+                                        setState(() {
+                                          final updated = q.options.toList(
+                                            growable: true,
+                                          );
+                                          updated[i] = opt.copyWith(body: val);
+                                          _editableQuestions[index] = q
+                                              .copyWith(options: updated);
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
               ),
             ],

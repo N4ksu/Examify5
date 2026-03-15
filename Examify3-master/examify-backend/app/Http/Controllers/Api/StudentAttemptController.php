@@ -56,9 +56,12 @@ class StudentAttemptController extends Controller
             ]);
         });
 
+        $percentage = $total > 0 ? ($score / $total) * 100 : 0;
+
         return response()->json([
             'score' => $score,
             'total' => $total,
+            'percentage' => round($percentage, 2),
         ], 200);
     }
 

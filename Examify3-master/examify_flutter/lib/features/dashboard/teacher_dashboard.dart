@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/models/user.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/classroom_provider.dart';
+import '../analytics/widgets/global_analytics_section.dart';
 
 class TeacherDashboard extends ConsumerStatefulWidget {
   const TeacherDashboard({super.key});
@@ -15,6 +16,7 @@ class TeacherDashboard extends ConsumerStatefulWidget {
 
 class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
   bool _sidebarOpen = false;
+  String _selectedPage = 'classes'; // 'classes' | 'analytics'
 
   @override
   Widget build(BuildContext context) {
@@ -49,26 +51,28 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                       child: Container(
                         color: Colors.transparent,
                         padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-                        child: classroomsAsync.when(
-                          data: (classrooms) => _buildClassesArea(
-                            context,
-                            classrooms,
-                          ),
-                          loading: () => const Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFF6E4CF5),
-                            ),
-                          ),
-                          error: (err, stack) => Center(
-                            child: Text(
-                              'Something went wrong: $err',
-                              style: const TextStyle(
-                                color: Color(0xFF5D6C84),
-                                fontWeight: FontWeight.w700,
+                        child: _selectedPage == 'analytics'
+                            ? const SingleChildScrollView(
+                                child: GlobalAnalyticsSection(),
+                              )
+                            : classroomsAsync.when(
+                                data: (classrooms) =>
+                                    _buildClassesArea(context, classrooms),
+                                loading: () => const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Color(0xFF6E4CF5),
+                                  ),
+                                ),
+                                error: (err, stack) => Center(
+                                  child: Text(
+                                    'Something went wrong: $err',
+                                    style: const TextStyle(
+                                      color: Color(0xFF5D6C84),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                   ],
@@ -87,10 +91,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFF2F7FC),
-            Color(0xFFEAF2F8),
-          ],
+          colors: [Color(0xFFF2F7FC), Color(0xFFEAF2F8)],
         ),
       ),
       child: Stack(
@@ -138,11 +139,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.centerRight,
-          colors: [
-            Color(0xFF6A40F2),
-            Color(0xFF8D43F0),
-            Color(0xFFA74DE9),
-          ],
+          colors: [Color(0xFF6A40F2), Color(0xFF8D43F0), Color(0xFFA74DE9)],
         ),
       ),
       child: Row(
@@ -171,15 +168,9 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                Image.asset(
-                  'assets/cite_logo.png',
-                  height: 44,
-                ),
+                Image.asset('assets/cite_logo.png', height: 44),
                 const SizedBox(width: 10),
-                Image.asset(
-                  'assets/jmc_logo.png',
-                  height: 40,
-                ),
+                Image.asset('assets/jmc_logo.png', height: 40),
                 const SizedBox(width: 14),
                 Expanded(
                   child: _outlinedText(
@@ -265,9 +256,15 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         const SizedBox(height: 20),
         _buildSidebarItem(
           icon: Icons.menu_book_rounded,
-          label: 'My classes',
-          selected: true,
-          onTap: () {},
+          label: 'My Classes',
+          selected: _selectedPage == 'classes',
+          onTap: () => setState(() => _selectedPage = 'classes'),
+        ),
+        _buildSidebarItem(
+          icon: Icons.analytics_rounded,
+          label: 'Analytics',
+          selected: _selectedPage == 'analytics',
+          onTap: () => setState(() => _selectedPage = 'analytics'),
         ),
         const Spacer(),
         Container(
@@ -321,30 +318,34 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
             ),
           ),
         ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 78,
-              child: Icon(
-                icon,
-                color: const Color(0xFF8B98AE),
-                size: 27,
-              ),
-            ),
-            if (_sidebarOpen)
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: selected
-                        ? const Color(0xFF2EA4EA)
-                        : const Color(0xFF71819C),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: SizedBox(
+            width: 240, // Match the expanded width
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 72,
+                  child: Icon(icon, color: const Color(0xFF8B98AE), size: 27),
+                ),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      color: selected
+                          ? const Color(0xFF2EA4EA)
+                          : const Color(0xFF71819C),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -376,20 +377,14 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF7049F4),
-                      Color(0xFF47A2FF),
-                    ],
+                    colors: [Color(0xFF7049F4), Color(0xFF47A2FF)],
                   ),
                   borderRadius: BorderRadius.all(Radius.circular(14)),
                 ),
                 child: SizedBox(
                   width: 46,
                   height: 46,
-                  child: Icon(
-                    Icons.auto_stories_rounded,
-                    color: Colors.white,
-                  ),
+                  child: Icon(Icons.auto_stories_rounded, color: Colors.white),
                 ),
               ),
               SizedBox(width: 14),
@@ -421,7 +416,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
         const SizedBox(height: 18),
         Expanded(
           child: classrooms.isEmpty
-              ? _buildEmptyState(context)
+              ? _buildCreateCard(context)
               : Wrap(
                   spacing: 28,
                   runSpacing: 24,
@@ -475,10 +470,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                 ),
               ),
               child: Center(
-                child: Image.asset(
-                  'assets/cite_logo.png',
-                  height: 68,
-                ),
+                child: Image.asset('assets/cite_logo.png', height: 68),
               ),
             ),
             Padding(
@@ -520,13 +512,6 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    return Align(
-      alignment: Alignment.topLeft,
-      child: _buildCreateCard(context),
     );
   }
 
@@ -611,9 +596,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
           'Create Classroom',
           style: TextStyle(

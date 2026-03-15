@@ -13,6 +13,7 @@ abstract class GradebookEntry with _$GradebookEntry {
     String? section,
     required Map<String, double?> scores, // assessment title -> score
     @JsonKey(name: 'calculated_grade') required double calculatedGrade,
+    @JsonKey(name: 'outcomes') Map<String, double?>? outcomes,
   }) = _GradebookEntry;
 
   factory GradebookEntry.fromJson(Map<String, dynamic> json) =>

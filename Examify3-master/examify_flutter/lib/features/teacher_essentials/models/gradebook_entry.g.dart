@@ -17,6 +17,9 @@ _GradebookEntry _$GradebookEntryFromJson(Map<String, dynamic> json) =>
         (k, e) => MapEntry(k, (e as num?)?.toDouble()),
       ),
       calculatedGrade: (json['calculated_grade'] as num).toDouble(),
+      outcomes: (json['outcomes'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, (e as num?)?.toDouble()),
+      ),
     );
 
 Map<String, dynamic> _$GradebookEntryToJson(_GradebookEntry instance) =>
@@ -28,4 +31,5 @@ Map<String, dynamic> _$GradebookEntryToJson(_GradebookEntry instance) =>
       'section': instance.section,
       'scores': instance.scores,
       'calculated_grade': instance.calculatedGrade,
+      'outcomes': instance.outcomes,
     };
