@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\StudentAttemptController;
 use App\Http\Controllers\Api\BulkUploadController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AssessmentTemplateController;
+use App\Http\Controllers\Api\CourseOutcomeController;
 
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
@@ -32,7 +33,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/classrooms', [ClassroomController::class, 'store'])->middleware('teacher');
     Route::get('/classrooms/{id}', [ClassroomController::class, 'show']);
     Route::patch('/classrooms/{id}', [ClassroomController::class, 'update'])->middleware('teacher');
-    Route::patch('/classrooms/{id}/meeting', [ClassroomController::class, 'toggleMeeting'])->middleware('teacher');
     Route::delete('/classrooms/{id}', [ClassroomController::class, 'destroy'])->middleware('teacher');
     Route::post('/join', [ClassroomController::class, 'joinByCode'])->middleware('student');
     Route::get('/classrooms/{id}/students', [ClassroomController::class, 'students']);
@@ -42,6 +42,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/classrooms/{id}/announcements', [AnnouncementController::class, 'store'])->middleware('teacher');
     Route::patch('/announcements/{id}', [AnnouncementController::class, 'update'])->middleware('teacher');
     Route::delete('/announcements/{id}', [AnnouncementController::class, 'destroy'])->middleware('teacher');
+
+    // Course Outcomes API
+    Route::get('/classrooms/{id}/course-outcomes', [CourseOutcomeController::class, 'index']);
+    Route::post('/classrooms/{id}/course-outcomes', [CourseOutcomeController::class, 'store'])->middleware('teacher');
+    Route::patch('/course-outcomes/{id}', [CourseOutcomeController::class, 'update'])->middleware('teacher');
+    Route::delete('/course-outcomes/{id}', [CourseOutcomeController::class, 'destroy'])->middleware('teacher');
 
     // Assessments API
     Route::get('/classrooms/{id}/assessments', [AssessmentController::class, 'index']);
@@ -64,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/students/bulk-upload', [BulkUploadController::class, 'upload'])->middleware('teacher');
     Route::get('/classrooms/{id}/gradebook', [ClassroomController::class, 'gradebook'])->middleware('teacher');
     Route::get('/analytics/exam/{id}', [AnalyticsController::class, 'getExamAnalytics'])->middleware('teacher');
+    Route::get('/assessments/{id}/outcome-analytics', [AnalyticsController::class, 'getExamOutcomeAnalytics'])->middleware('teacher');
     Route::get('/assessment-templates', [AssessmentTemplateController::class, 'index'])->middleware('teacher');
     Route::post('/assessment-templates/upload-mcq', [AssessmentTemplateController::class, 'parseUpload'])->middleware('teacher');
 });

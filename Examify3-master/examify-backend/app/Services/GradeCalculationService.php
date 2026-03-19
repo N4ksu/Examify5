@@ -29,10 +29,11 @@ class GradeCalculationService
             // Assuming score is a percentage or needs to be normalized
             // For now, let's assume assessment max score is 100 or handle accordingly
 
-            $totalWeightedScore += ($score * ($assessment->weight / 100));
-            $totalWeight += $assessment->weight;
+            $weight = $assessment->weight ?? 0;
+            $totalWeightedScore += ($score * $weight);
+            $totalWeight += $weight;
         }
 
-        return $totalWeight > 0 ? ($totalWeightedScore / ($totalWeight / 100)) : 0;
+        return $totalWeight > 0 ? ($totalWeightedScore / $totalWeight) : 0;
     }
 }

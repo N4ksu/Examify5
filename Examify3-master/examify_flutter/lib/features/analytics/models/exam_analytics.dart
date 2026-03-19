@@ -56,17 +56,20 @@ class TopStudentStat {
 }
 
 class ExamSummary {
+  final int classroomId;
   final int totalViolations;
   final List<ViolationTypeStat> byType;
   final List<TopStudentStat> topStudents;
 
   const ExamSummary({
+    required this.classroomId,
     required this.totalViolations,
     required this.byType,
     required this.topStudents,
   });
 
   factory ExamSummary.fromJson(Map<String, dynamic> json) => ExamSummary(
+    classroomId: json['classroom_id'] as int? ?? 0,
     totalViolations: json['total_violations'] as int,
     byType: (json['by_type'] as List)
         .map((e) => ViolationTypeStat.fromJson(e as Map<String, dynamic>))

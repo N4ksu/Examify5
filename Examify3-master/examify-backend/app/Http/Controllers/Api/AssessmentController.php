@@ -47,9 +47,11 @@ class AssessmentController extends Controller
             'questions.*.body' => 'required|string',
             'questions.*.type' => 'sometimes|string',
             'questions.*.points' => 'sometimes|integer',
+            'questions.*.course_outcome_id' => 'nullable|integer|exists:course_outcomes,id',
             'questions.*.options' => 'required|array|min:2',
             'questions.*.options.*.body' => 'required|string',
             'questions.*.options.*.is_correct' => 'required|boolean',
+            'weight' => 'sometimes|numeric|min:0',
         ]);
 
         $assessment = null;
@@ -62,6 +64,7 @@ class AssessmentController extends Controller
                 'is_published' => $validated['is_published'],
                 'max_violations' => $validated['max_violations'] ?? 5,
                 'warn_at_violations' => $validated['warn_at_violations'] ?? 3,
+                'weight' => $validated['weight'] ?? 0,
             ]);
 
             foreach ($validated['questions'] as $qIndex => $qData) {
@@ -70,6 +73,7 @@ class AssessmentController extends Controller
                     'type' => $qData['type'] ?? 'multiple_choice',
                     'points' => $qData['points'] ?? 1,
                     'order' => $qIndex,
+                    'course_outcome_id' => $qData['course_outcome_id'] ?? null,
                 ]);
 
                 foreach ($qData['options'] as $oData) {

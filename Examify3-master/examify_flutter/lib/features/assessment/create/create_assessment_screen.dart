@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../teacher_essentials/data/teacher_essentials_service.dart';
 import '../../teacher_essentials/models/assessment_template.dart';
 import '../../../core/api/api_client.dart';
+import '../../classroom/providers/course_outcomes_provider.dart';
 
 class CreateAssessmentScreen extends ConsumerStatefulWidget {
   final String classroomId;
@@ -29,6 +30,7 @@ class _CreateAssessmentScreenState
   AssessmentTemplate? _selectedTemplate;
   bool _isSaving = false;
   List<TemplateQuestion> _editableQuestions = [];
+  final Map<int, int?> _selectedCourseOutcomes = {};
 
   void _applyTemplate(
     AssessmentTemplate template, {
@@ -45,6 +47,7 @@ class _CreateAssessmentScreenState
       _type = template.type;
       _timeLimitController.text = template.timeLimitMinutes.toString();
       _editableQuestions = List<TemplateQuestion>.from(template.questions);
+      _selectedCourseOutcomes.clear();
     });
   }
 
@@ -122,18 +125,21 @@ class _CreateAssessmentScreenState
 
     try {
       final dio = ref.read(apiClientProvider);
-      final questions = _editableQuestions
-          .map(
-            (q) => {
-              'body': q.body,
-              'type': q.type,
-              'points': q.points,
-              'options': q.options
-                  .map((o) => {'body': o.body, 'is_correct': o.isCorrect})
-                  .toList(),
-            },
-          )
-          .toList();
+      final questions = _editableQuestions.asMap().entries.map(
+        (entry) {
+          final qIndex = entry.key;
+          final q = entry.value;
+          return {
+            'body': q.body,
+            'type': q.type,
+            'points': q.points,
+            'course_outcome_id': _selectedCourseOutcomes[qIndex],
+            'options': q.options
+                .map((o) => {'body': o.body, 'is_correct': o.isCorrect})
+                .toList(),
+          };
+        },
+      ).toList();
 
       await dio.post(
         '/classrooms/${widget.classroomId}/assessments',
@@ -187,6 +193,7 @@ class _CreateAssessmentScreenState
   @override
   Widget build(BuildContext context) {
     final templatesAsync = ref.watch(assessmentTemplatesProvider);
+    final outcomesAsync = ref.watch(courseOutcomesProvider(int.parse(widget.classroomId)));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Create Assessment')),
@@ -323,7 +330,33 @@ class _CreateAssessmentScreenState
                               });
                             },
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
+                          outcomesAsync.when(
+                            data: (outcomes) {
+                              if (outcomes.isEmpty) return const SizedBox.shrink();
+                              return DropdownButtonFormField<int>(
+                                value: _selectedCourseOutcomes[index],
+                                decoration: InputDecoration(
+                                  labelText: 'Course Outcome',
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                ),
+                                items: [
+                                  const DropdownMenuItem<int>(value: null, child: Text('None')),
+                                  ...outcomes.map((co) => DropdownMenuItem(
+                                    value: co.id,
+                                    child: Text(co.code),
+                                  )),
+                                ],
+                                onChanged: (val) {
+                                  setState(() => _selectedCourseOutcomes[index] = val);
+                                },
+                              );
+                            },
+                            loading: () => const LinearProgressIndicator(),
+                            error: (_, __) => const Text('Failed to load outcomes'),
+                          ),
+                          const SizedBox(height: 16),
                           Column(
                             children: List.generate(q.options.length, (i) {
                               final opt = q.options[i];

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'stream_tab.dart';
 import 'assessments_tab.dart';
 import 'people_tab.dart';
+import 'course_outcomes_tab.dart';
 import '../teacher_essentials/presentation/gradebook_screen.dart';
 import '../teacher_essentials/presentation/bulk_upload_screen.dart';
 import '../../../shared/providers/auth_provider.dart';
@@ -20,7 +20,7 @@ class ClassroomDetailScreen extends ConsumerWidget {
     final classroomAsync = ref.watch(classroomDetailProvider(id));
 
     return DefaultTabController(
-      length: isTeacher ? 5 : 3,
+      length: isTeacher ? 6 : 3,
       child: Scaffold(
         backgroundColor: const Color(0xFFF1F6FB),
         appBar: AppBar(
@@ -35,15 +35,9 @@ class ClassroomDetailScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Image.asset(
-                      'assets/cite_logo.png',
-                      height: 34,
-                    ),
+                    Image.asset('assets/cite_logo.png', height: 34),
                     const SizedBox(width: 8),
-                    Image.asset(
-                      'assets/jmc_logo.png',
-                      height: 32,
-                    ),
+                    Image.asset('assets/jmc_logo.png', height: 32),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -92,14 +86,7 @@ class ClassroomDetailScreen extends ConsumerWidget {
             ),
           ),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.videocam_outlined),
-              onPressed: () => context.push('/classroom/$id/meet-prep'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.info_outline),
-              onPressed: () {},
-            ),
+            IconButton(icon: const Icon(Icons.info_outline), onPressed: () {}),
             const SizedBox(width: 6),
           ],
           bottom: PreferredSize(
@@ -122,7 +109,9 @@ class ClassroomDetailScreen extends ConsumerWidget {
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
-                tabAlignment: isTeacher ? TabAlignment.start : TabAlignment.fill,
+                tabAlignment: isTeacher
+                    ? TabAlignment.start
+                    : TabAlignment.fill,
                 padding: EdgeInsets.zero,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
@@ -142,6 +131,7 @@ class ClassroomDetailScreen extends ConsumerWidget {
                   const Tab(text: 'Classwork'),
                   const Tab(text: 'People'),
                   if (isTeacher) ...[
+                    const Tab(text: 'Outcomes'),
                     const Tab(text: 'Gradebook'),
                     const Tab(text: 'Import Students'),
                   ],
@@ -156,6 +146,7 @@ class ClassroomDetailScreen extends ConsumerWidget {
             AssessmentsTab(classroomId: id),
             PeopleTab(classroomId: id),
             if (isTeacher) ...[
+              CourseOutcomesTab(classroomId: id),
               GradebookScreen(classroomId: int.parse(id)),
               BulkUploadScreen(classroomId: int.parse(id)),
             ],

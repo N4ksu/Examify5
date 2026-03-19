@@ -16,7 +16,6 @@ import 'features/auth/register_screen.dart';
 import 'features/dashboard/teacher_dashboard.dart';
 import 'features/dashboard/student_dashboard.dart';
 import 'features/classroom/classroom_detail_screen.dart';
-import 'features/classroom/meet_prep_screen.dart';
 import 'features/assessment/create/create_assessment_screen.dart';
 import 'features/assessment/consent/consent_modal.dart';
 import 'features/assessment/take/take_assessment_screen.dart';
@@ -24,7 +23,6 @@ import 'features/assessment/results/student_result_screen.dart';
 import 'features/assessment/results/proctoring_report_screen.dart';
 import 'features/analytics/exam_analytics_screen.dart';
 import 'features/profile/profile_screen.dart';
-import 'features/classroom/meeting_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,26 +88,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/classroom/:id',
         builder: (context, state) =>
             ClassroomDetailScreen(id: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/classroom/:id/meet-prep',
-        builder: (context, state) =>
-            MeetPrepScreen(classroomId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/classroom/:id/meet',
-        builder: (context, state) =>
-            MeetPrepScreen(classroomId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/meeting/:channel',
-        builder: (context, state) {
-          final classroomId = state.uri.queryParameters['classroomId'];
-          return MeetingScreen(
-            channelName: state.pathParameters['channel']!,
-            classroomId: classroomId,
-          );
-        },
       ),
       GoRoute(
         path: '/classroom/:id/create-assessment',

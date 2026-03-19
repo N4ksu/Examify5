@@ -14,7 +14,6 @@ class Classroom extends Model
         'name',
         'description',
         'join_code',
-        'is_meeting_active',
     ];
 
     public function teacher()
@@ -35,5 +34,10 @@ class Classroom extends Model
     public function announcements()
     {
         return $this->hasMany(Announcement::class);
+    }
+
+    public function courseOutcomes()
+    {
+        return $this->hasMany(CourseOutcome::class);
     }
 }

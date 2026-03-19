@@ -47,6 +47,7 @@ final examAnalyticsProvider = FutureProvider.family<ExamSummary, int>((
         ..sort((a, b) => b.count.compareTo(a.count));
 
   return ExamSummary(
+    classroomId: 0, // In case backend hasn't updated, fall back to 0
     totalViolations: totalViolations,
     byType: byType,
     topStudents: topStudents.take(5).toList(),

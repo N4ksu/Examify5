@@ -15,11 +15,17 @@ class Question extends Model
         'body',
         'points',
         'order',
+        'course_outcome_id',
     ];
 
     public function assessment()
     {
         return $this->belongsTo(Assessment::class);
+    }
+
+    public function courseOutcome()
+    {
+        return $this->belongsTo(CourseOutcome::class);
     }
 
     public function options()

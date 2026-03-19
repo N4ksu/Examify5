@@ -5,6 +5,7 @@ import 'models/exam_analytics.dart';
 import 'providers/exam_analytics_provider.dart';
 import 'widgets/violation_type_tile.dart';
 import 'widgets/student_violation_bottom_sheet.dart';
+import 'widgets/outcome_mastery_tab.dart';
 
 class ExamAnalyticsScreen extends ConsumerStatefulWidget {
   final String examId;
@@ -45,34 +46,55 @@ class _ExamAnalyticsScreenState extends ConsumerState<ExamAnalyticsScreen> {
   Widget build(BuildContext context) {
     final analytics = ref.watch(examAnalyticsProvider(_examId));
 
-    return Scaffold(
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
       appBar: AppBar(
-        title: const Text('Exam Analytics'),
+        title: const Text('Analytics'),
         centerTitle: false,
         actions: [
-          // Refresh button
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(examAnalyticsProvider(_examId)),
           ),
         ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(examAnalyticsProvider(_examId)),
-        child: analytics.when(
-          loading: () => _LoadingSkeleton(),
-          error: (err, _) => _ErrorState(
-            message: err.toString(),
-            onRetry: () => ref.invalidate(examAnalyticsProvider(_examId)),
-          ),
-          data: (summary) => _Dashboard(
-            summary: summary,
-            examId: _examId,
-            onViewStudent: _openStudentSheet,
-          ),
+        bottom: const TabBar(
+          tabs: [
+            Tab(text: 'Proctoring'),
+            Tab(text: 'Mastery'),
+          ],
         ),
       ),
-    );
+      body: TabBarView(
+        children: [
+          // Tab 1: Proctoring Dashboard
+          RefreshIndicator(
+            onRefresh: () async => ref.invalidate(examAnalyticsProvider(_examId)),
+            child: analytics.when(
+              loading: () => _LoadingSkeleton(),
+              error: (err, _) => _ErrorState(
+                message: err.toString(),
+                onRetry: () => ref.invalidate(examAnalyticsProvider(_examId)),
+              ),
+              data: (summary) => _Dashboard(
+                summary: summary,
+                examId: _examId,
+                onViewStudent: _openStudentSheet,
+              ),
+            ),
+          ),
+          
+          // Tab 2: Mastery Analytics
+          analytics.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('Error loading mastery data: $err')),
+            data: (_) {
+              return OutcomeMasteryTab(examId: _examId);
+            },
+          ),
+        ],
+      ),
+    ));
   }
 }
 
